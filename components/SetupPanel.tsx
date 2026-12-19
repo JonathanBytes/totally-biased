@@ -1,136 +1,134 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { CornerDownLeft, X } from "lucide-react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "./ui/button";
-import { toast } from "sonner";
-import { CornerDownLeft, X } from "lucide-react";
+import { exampleLists } from "@/lib/exampleLists";
+import { parseListInput } from "@/lib/listInput";
 
 interface SetupPanelProps {
-  className?: string;
-  list?: string[];
-  setList: (list: string[]) => void;
-  urlItems?: string[];
+  initialItems: string[];
+  onStart: (items: string[]) => void;
 }
 
-const SetupPanel: React.FC<SetupPanelProps> = ({
-  className,
-  setList,
-  urlItems,
-}) => {
-  const [inputValue, setInputValue] = useState<string>(
-    urlItems ? urlItems.join("\n") : "Apple\nBanana\nOrange"
-  );
+const subscribeToNothing = () => () => {};
+
+const SetupPanel = ({ initialItems, onStart }: SetupPanelProps) => {
+  const [input, setInput] = useState(() => initialItems.join("\n"));
+  const items = useMemo(() => parseListInput(input), [input]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isMac = useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad/.test(navigator.userAgent),
+    () => false,
+  );
 
+  // The textarea grows with its content through CSS field-sizing; browsers
+  // without it are sized by hand.
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height =
-        textareaRef.current.scrollHeight + "px";
-    }
-  }, [inputValue]);
+    const textarea = textareaRef.current;
+    if (!textarea || CSS.supports("field-sizing", "content")) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [input]);
 
-  function handleTextareaChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    const input = event.target.value;
-    setInputValue(input);
+  function start() {
+    if (items.length < 2) {
+      toast.error("Add at least two different items to compare.");
+      return;
+    }
+    onStart(items);
   }
 
-  function handleClearContent() {
-    setInputValue("");
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      handleStartClick();
-    }
-  }
-
-  function handleStartClick() {
-    const processedItems = inputValue
-      .split(/[\n,]+/)
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0)
-      .map((item) =>
-        item
-          .split(" ")
-          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(" ")
-      );
-
-    // Remove duplicates (case-insensitive)
-    const uniqueItemsMap = new Map();
-    processedItems.forEach((item) => {
-      const lowerItem = item.toLowerCase();
-      if (!uniqueItemsMap.has(lowerItem)) {
-        uniqueItemsMap.set(lowerItem, item);
-      }
-    });
-
-    const uniqueItems = Array.from(uniqueItemsMap.values());
-
-    if (uniqueItems.length < 2) {
-      toast.error("Please provide at least two unique items to compare.");
-      setList([]);
-    } else {
-      setList(uniqueItems);
-    }
+  function replaceInput(text: string) {
+    setInput(text);
+    textareaRef.current?.focus();
   }
 
   return (
-    <div className={`${className} flex items-center flex-col max-w-2xl`}>
-      <p className="text-left w-full">
-        Totally biased is a{" "}
-        <span className="font-mono text-sm dark:bg-neutral-700 dark:text-neutral-300 bg-neutral-100 text-neutral-900 rounded px-1 size-0.5">
-          subjective sort
-        </span>{" "}
-        app to rank by taste, bias, and gut instinct. The list should be
-        separated by comas (<span className="font-extrabold px-1">,</span>) or
-        by new lines.
-      </p>
-      <div className="w-4/5 mt-4">
-        <Label htmlFor="item-list" className="mb-2">
-          Type your list to rank
-        </Label>
-        <div className="card aria-hidden mb-2 backdrop-blur-[2px] rounded-md relative">
-          <Textarea
-            ref={textareaRef}
-            className="rounded-md resize-none overflow-hidden pr-10"
-            id="item-list"
-            placeholder={`Apple, Banana, Orange`}
-            value={inputValue}
-            onChange={handleTextareaChange}
-            onKeyDown={handleKeyDown}
-            autoFocus
-          />
-          {inputValue && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-2 right-2 h-6 w-6 hover:bg-neutral-200 dark:hover:bg-neutral-700"
-              onClick={handleClearContent}
-              title="Clear content"
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-        <div className="flex justify-end items-center gap-2">
-          <p className="text-sm text-neutral-500">Ctrl + Enter</p>
-          <Button
-            variant="default"
-            className="h-fit py-0.5 shadow-md shadow-cyan-500/50 dark:shadow-cyan-500/30 border-2 border-neutral-900 hover:border-neutral-700 dark:border-neutral-400 cursor-pointer flex items-center justify-center gap-2"
-            type="submit"
-            onClick={handleStartClick}
-          >
-            Start
-            <CornerDownLeft />
-          </Button>
-        </div>
+    <form
+      className="flex w-full flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        start();
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="item-list">Type your list to rank</Label>
+        <p id="item-list-hint" className="text-sm text-muted-foreground">
+          One item per line, or separate them with commas.
+        </p>
       </div>
-    </div>
+      <div className="card relative rounded-md backdrop-blur-[2px]">
+        <Textarea
+          ref={textareaRef}
+          id="item-list"
+          aria-describedby="item-list-hint"
+          className="max-h-[60vh] resize-none overflow-y-auto rounded-md pr-10"
+          placeholder={"Pizza\nTacos\nRamen"}
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              start();
+            }
+          }}
+          autoFocus
+        />
+        {input && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute top-2 right-2 size-6 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+            onClick={() => replaceInput("")}
+            aria-label="Clear list"
+            title="Clear list"
+          >
+            <X className="size-3" />
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+        <p className="mr-auto text-sm text-muted-foreground">
+          {items.length < 2
+            ? "Add at least two items"
+            : `${items.length} items`}
+        </p>
+        <p className="hidden text-sm text-neutral-500 pointer-fine:block">
+          {isMac ? "⌘" : "Ctrl"} + Enter
+        </p>
+        <Button
+          type="submit"
+          disabled={items.length < 2}
+          className="h-fit py-0.5 shadow-md shadow-cyan-500/50 dark:shadow-cyan-500/30 border-2 border-neutral-900 hover:border-neutral-700 dark:border-neutral-400 cursor-pointer flex items-center justify-center gap-2"
+        >
+          Start
+          <CornerDownLeft />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">Or try an example:</span>
+        {exampleLists.map((example) => (
+          <Button
+            key={example.name}
+            type="button"
+            variant="outline"
+            size="sm"
+            className="card cursor-pointer rounded-full bg-card/5 backdrop-blur-xs"
+            onClick={() => replaceInput(example.items.join("\n"))}
+          >
+            <span aria-hidden="true">{example.emoji}</span>
+            {example.name}
+          </Button>
+        ))}
+      </div>
+    </form>
   );
 };
 

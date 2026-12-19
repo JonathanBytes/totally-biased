@@ -38,6 +38,8 @@ export function CopyToClipboardButton({
 
   return (
     <Button
+      title="Copy to clipboard"
+      aria-label={buttonText ? undefined : "Copy list to clipboard"}
       {...props}
       onClick={onCopy}
     >

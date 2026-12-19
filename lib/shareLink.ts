@@ -1,3 +1,5 @@
+import { isStringArray } from "@/lib/utils";
+
 export type SharedList = {
   items: string[];
   ranked: boolean;
@@ -33,13 +35,7 @@ export function decodeSharedList(encoded: string): SharedList | null {
   if (typeof data !== "object" || data === null) return null;
 
   const { items, ranked } = data as Record<string, unknown>;
-  if (
-    !Array.isArray(items) ||
-    items.length === 0 ||
-    !items.every((item) => typeof item === "string")
-  ) {
-    return null;
-  }
+  if (!isStringArray(items) || items.length === 0) return null;
 
   return { items, ranked: ranked === true };
 }

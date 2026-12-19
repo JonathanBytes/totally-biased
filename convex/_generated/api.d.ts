@@ -13,7 +13,7 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import type * as comparisonPanelState from "../comparisonPanelState.js";
+import type * as limits from "../limits.js";
 import type * as sortedLists from "../sortedLists.js";
 
 /**
@@ -25,7 +25,7 @@ import type * as sortedLists from "../sortedLists.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
-  comparisonPanelState: typeof comparisonPanelState;
+  limits: typeof limits;
   sortedLists: typeof sortedLists;
 }>;
 export declare const api: FilterApi<

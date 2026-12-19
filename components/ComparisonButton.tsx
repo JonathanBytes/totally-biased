@@ -4,27 +4,26 @@ import { motion } from "framer-motion";
 
 interface ComparisonButtonProps {
   children: React.ReactNode;
-  onClick: () => void;
-  itemKey: string;
-  direction?: "left" | "right";
-  className?: string;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  direction: "left" | "right";
+  shortcut: string;
+  autoFocus?: boolean;
 }
 
 const ComparisonButton = ({
   children,
   onClick,
-  itemKey,
-  direction = "left",
-  className = "",
+  direction,
+  shortcut,
+  autoFocus,
 }: ComparisonButtonProps) => {
-  const isLeft = direction === "left";
-  const exitDirection = isLeft ? -200 : 200;
-
   return (
     <motion.button
+      type="button"
       onClick={onClick}
-      className={`w-2/5 h-24 text-xl whitespace-normal break-words bg-foreground text-background rounded-md hover:bg-foreground/90 transition-colors cursor-pointer ${className}`}
-      key={itemKey}
+      autoFocus={autoFocus}
+      aria-keyshortcuts={shortcut}
+      className="min-h-24 w-full cursor-pointer whitespace-normal break-words rounded-md bg-foreground px-3 py-4 text-lg leading-snug text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-xl"
       initial={{ opacity: 0, x: 0, scale: 0.3 }}
       animate={{
         opacity: 1,
@@ -38,7 +37,7 @@ const ComparisonButton = ({
       }}
       exit={{
         opacity: 0,
-        x: exitDirection,
+        x: direction === "left" ? -200 : 200,
         scale: 0.8,
         transition: {
           duration: 0.2,

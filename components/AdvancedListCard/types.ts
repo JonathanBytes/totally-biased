@@ -1,5 +1,4 @@
 import { Id } from "@/convex/_generated/dataModel";
-import { MouseEventHandler } from "react";
 
 export interface AdvancedListItem {
   _id: Id<"sortedLists">;
@@ -20,7 +19,7 @@ export interface AdvancedListItem {
 
 export interface AdvancedListCardProps {
   list: AdvancedListItem;
-  handleDelete: MouseEventHandler<HTMLButtonElement>;
+  handleDelete: () => void;
 }
 
 export interface SortableItemProps {

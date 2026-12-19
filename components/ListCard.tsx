@@ -1,4 +1,4 @@
-import React, { MouseEventHandler } from "react";
+import React from "react";
 import {
   Card,
   CardContent,
@@ -8,23 +8,14 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatRelativeTime } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Trash2, ArrowUpCircle } from "lucide-react";
+import { ArrowUpCircle } from "lucide-react";
 import { useMutation } from "convex/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { CopyToClipboardButton } from "./CopyToClipboardButton";
+import { DeleteListButton } from "./DeleteListButton";
 import { ShareButton } from "./ShareButton";
 import { AdvancedListCard } from "./AdvancedListCard";
 import type { AdvancedListItem } from "./AdvancedListCard";
@@ -60,8 +51,14 @@ export function ListCard({ list }: ListCardProps) {
   const deleteList = useMutation(api.sortedLists.deleteList);
   const convertToAdvanced = useMutation(api.sortedLists.convertToAdvanced);
 
-  const handleDelete = () => {
-    deleteList({ id: list._id });
+  const handleDelete = async () => {
+    try {
+      await deleteList({ id: list._id });
+      toast.success("List deleted.");
+    } catch (error) {
+      console.error("Error deleting list:", error);
+      toast.error("Couldn't delete the list. Please try again.");
+    }
   };
 
   const handleConvertToAdvanced = async () => {
@@ -69,6 +66,7 @@ export function ListCard({ list }: ListCardProps) {
       await convertToAdvanced({ id: list._id });
     } catch (error) {
       console.error("Error converting to advanced:", error);
+      toast.error("Couldn't upgrade the list. Please try again.");
     }
   };
 
@@ -97,7 +95,7 @@ export function ListCard({ list }: ListCardProps) {
 
 interface BasicListCardProps {
   list: ListItem;
-  handleDelete: MouseEventHandler<HTMLButtonElement>;
+  handleDelete: () => void;
   handleConvertToAdvanced: () => void;
 }
 
@@ -129,6 +127,7 @@ function BasicListCard({
                   size="icon"
                   onClick={handleConvertToAdvanced}
                   className="text-primary"
+                  aria-label="Upgrade to advanced list"
                 >
                   <ArrowUpCircle className="h-5 w-5" />
                 </Button>
@@ -166,47 +165,12 @@ function BasicListCard({
               title={list.title}
               className="text-primary"
             />
-            <AlertComponent handleDelete={handleDelete} />
+            <DeleteListButton onDelete={handleDelete} />
           </div>
         </div>
       </CardContent>
     </Card>
   );
 }
-
-interface AlertComponentProps {
-  handleDelete: MouseEventHandler<HTMLButtonElement>;
-}
-
-const AlertComponent = ({ handleDelete }: AlertComponentProps) => {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="text-destructive">
-          <Trash2 className="size-4" />
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete this{" "}
-            <span className="font-bold">totally biased</span> list from our
-            servers.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleDelete}
-            className="dark:bg-red-450 dark:hover:bg-red-500 bg-red-600 hover:bg-red-700 text-white cursor-pointer"
-          >
-            Continue
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-};
 
 export default ListCard;

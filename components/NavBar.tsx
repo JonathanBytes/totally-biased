@@ -25,41 +25,37 @@ interface NavBarProps {
 
 const NavBar: React.FC<NavBarProps> = ({ className = "", onClick }) => {
   const pathname = usePathname();
+  const onListsPage = pathname === "/lists";
   return (
     <nav
       className={`${className} flex flex-wrap items-center justify-between relative my-2 p-4 max-w-3xl w-full`}
       onClick={onClick}
     >
       <div className="flex items-center gap-3 flex-start">
-        <Link href="/" className="inline-flex" aria-label="Go to home page">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="cursor-pointer"
-            aria-label="Home"
-            title="Go to home page"
-          >
+        <Button asChild variant="ghost" size="icon" className="cursor-pointer">
+          <Link href="/" aria-label="Home" title="Go to home page">
             <Home className="size-4" aria-hidden="true" />
-            <span className="sr-only">Home</span>
-          </Button>
-        </Link>
+          </Link>
+        </Button>
         <Authenticated>
           <div className="flex items-center gap-4">
             <UserButton />
-            <Link href="/lists">
-              <Button
-                variant={pathname === "/lists" ? "outline" : "ghost"}
-                size="sm"
-                className={`cursor-pointer ${
-                  pathname === "/lists"
-                    ? "font-bold bg-card/5 backdrop-blur-xs card "
-                    : ""
-                }`}
+            <Button
+              asChild
+              variant={onListsPage ? "outline" : "ghost"}
+              size="sm"
+              className={`cursor-pointer ${
+                onListsPage ? "font-bold bg-card/5 backdrop-blur-xs card" : ""
+              }`}
+            >
+              <Link
+                href="/lists"
+                aria-current={onListsPage ? "page" : undefined}
               >
                 <List className="size-4" />
                 My Lists
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </Authenticated>
         <Unauthenticated>

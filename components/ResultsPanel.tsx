@@ -1,70 +1,74 @@
 "use client";
 
-import { Authenticated, Unauthenticated } from "convex/react";
-
-import { Button } from "./ui/button";
 import { useState } from "react";
 import Link from "next/link";
-import SaveListDrawer from "./SaveListDrawer";
-import { CopyToClipboardButton } from "./CopyToClipboardButton";
+import { Authenticated, Unauthenticated } from "convex/react";
+
+import { CopyToClipboardButton } from "@/components/CopyToClipboardButton";
+import SaveListDrawer from "@/components/SaveListDrawer";
+import { ShareButton } from "@/components/ShareButton";
+import { Button } from "@/components/ui/button";
+import { saveJson, storageKeys } from "@/lib/storage";
+
+interface ResultsPanelProps {
+  items: string[];
+  // A list opened from a share link, rather than the user's own result.
+  shared: boolean;
+  onStartOver: () => void;
+  onRankShared: () => void;
+}
+
+const headerButtonClass = "cursor-pointer bg-card/5 backdrop-blur-xs card";
 
 const ResultsPanel = ({
-  className,
-  list,
-  setList,
-  isSharedRankedList = false,
-  onStartRanking,
-}: {
-  className?: string;
-  list: string[];
-  setList: (list: string[]) => void;
-  isSharedRankedList?: boolean;
-  onStartRanking?: () => void;
-}) => {
+  items,
+  shared,
+  onStartOver,
+  onRankShared,
+}: ResultsPanelProps) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   return (
-    <div
-      className={`${className} flex items-center flex-col max-w-2xl w-full md:min-w-[500px]`}
-    >
-      <div className="flex justify-between w-full items-center flex-wrap gap-4">
-        <h2 className="text-2xl text-left">
-          {isSharedRankedList ? (
-            <>
-              Here is a <span className="font-bold">totally biased</span> list:
-            </>
-          ) : (
-            <>
-              Here is your <span className="font-bold">totally biased</span>{" "}
-              list:
-            </>
-          )}
+    <div className="flex w-full flex-col items-center">
+      <div className="flex w-full flex-wrap items-center justify-between gap-4">
+        <h2 className="text-left text-2xl">
+          Here is {shared ? "a" : "your"}{" "}
+          <span className="font-bold">totally biased</span> list:
         </h2>
-        <CopyToClipboardButton
-          textToCopy={list.join("\n")}
-          buttonText="Copy"
-          variant="outline"
-          size="sm"
-          className="cursor-pointer bg-card/5 backdrop-blur-xs card"
-        />
+        <div className="flex gap-2">
+          <CopyToClipboardButton
+            textToCopy={items.join("\n")}
+            buttonText="Copy"
+            variant="outline"
+            size="sm"
+            className={headerButtonClass}
+          />
+          <ShareButton
+            items={items}
+            buttonText="Share"
+            variant="outline"
+            size="sm"
+            className={headerButtonClass}
+          />
+        </div>
       </div>
-      <ol className="text-left w-full list-decimal list-inside my-4">
-        {list.map((item, index) => <li key={index}>{item}</li>)}
+      <ol className="my-4 w-full list-inside list-decimal text-left">
+        {items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
       </ol>
-      <div className="flex gap-4 w-full justify-end flex-wrap">
-        {isSharedRankedList && onStartRanking ? (
-          <Button variant="default" size="sm" onClick={onStartRanking}>
+      <div className="flex w-full flex-wrap justify-end gap-4">
+        {shared ? (
+          <Button size="sm" onClick={onRankShared}>
             Rank this list
           </Button>
         ) : (
           <>
             <Authenticated>
               <SaveListDrawer
-                list={list}
+                list={items}
                 isOpen={isDrawerOpen}
-                onClose={() => {
-                  setIsDrawerOpen(false);
-                }}
+                onClose={() => setIsDrawerOpen(false)}
                 hideTrigger
               />
               <Button
@@ -76,20 +80,17 @@ const ResultsPanel = ({
               </Button>
             </Authenticated>
             <Unauthenticated>
-              <Link href="/sign-in?redirect_url=/lists">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    localStorage.setItem("unsavedList", JSON.stringify(list));
-                  }}
+              <Button asChild variant="secondary" size="sm">
+                <Link
+                  href="/sign-in?redirect_url=/lists"
+                  onClick={() => saveJson(storageKeys.unsavedList, items)}
                 >
                   Save list to your account
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </Unauthenticated>
-            <Button size="sm" onClick={() => setList([])}>
-              Start Over
+            <Button size="sm" onClick={onStartOver}>
+              Start over
             </Button>
           </>
         )}
@@ -99,4 +100,3 @@ const ResultsPanel = ({
 };
 
 export default ResultsPanel;
-

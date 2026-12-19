@@ -107,10 +107,14 @@ export default function RootLayout({
                 <main className="flex flex-1 flex-col items-center gap-8 px-4">
                   {children}
                 </main>
+                {/* Inside the full-height column, so short pages don't scroll */}
+                <Footer />
                 {/* Grid pattern background */}
-                <div className="w-full h-full grid-background z-[-10] fixed top-0 left-0 pointer-events-none area-hidden" />
+                <div
+                  aria-hidden="true"
+                  className="w-full h-full grid-background z-[-10] fixed top-0 left-0 pointer-events-none"
+                />
               </div>
-              <Footer />
             </ThemeProvider>
           </ConvexClientProvider>
         </body>

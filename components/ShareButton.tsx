@@ -1,144 +1,101 @@
 "use client";
 
-import React from "react";
-import { Button } from "@/components/ui/button";
-import { Share2, Trophy, FileText } from "lucide-react";
+import { FileText, Share2, Trophy } from "lucide-react";
 import { toast } from "sonner";
-import { encodeSharedList } from "@/lib/shareLink";
+
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { encodeSharedList } from "@/lib/shareLink";
 
-interface ShareButtonProps {
+type ShareButtonProps = Omit<
+  React.ComponentProps<typeof Button>,
+  "onClick" | "children"
+> & {
   items: string[];
   title?: string;
-  className?: string;
+  buttonText?: string;
+};
+
+// Opens the native share sheet when there is one, and copies to the clipboard
+// otherwise.
+async function shareOrCopy(
+  data: ShareData,
+  copyText: string,
+  copiedMessage: string,
+) {
+  if (navigator.share && navigator.canShare?.(data)) {
+    try {
+      await navigator.share(data);
+      toast.success("Shared successfully!");
+      return;
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (error instanceof Error && error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(copyText);
+    toast.success(copiedMessage);
+  } catch (error) {
+    console.error("Failed to copy to clipboard:", error);
+    toast.error("Couldn't copy. Please copy it manually.");
+  }
 }
 
 export function ShareButton({
   items,
   title = "Totally Biased List",
-  className,
+  buttonText,
+  variant = "ghost",
+  size = buttonText ? "sm" : "icon",
+  ...props
 }: ShareButtonProps) {
-  const generateShareUrl = (
-    itemsToShare: string[],
-    isRanked: boolean = false
-  ): string => {
-    const baseUrl = window.location.origin;
-    return `${baseUrl}#i=${encodeSharedList({ items: itemsToShare, ranked: isRanked })}`;
-  };
-
-  const handleShare = async (
-    itemsToShare: string[],
-    isRanked: boolean,
-    shareText: string
-  ) => {
-    const shareUrl = generateShareUrl(itemsToShare, isRanked);
-
-    const shareData = {
-      title: title,
-      text: shareText,
-      url: shareUrl,
-    };
-
-    if (
-      navigator.share &&
-      navigator.canShare &&
-      navigator.canShare(shareData)
-    ) {
-      try {
-        await navigator.share(shareData);
-        toast.success("Shared successfully!");
-      } catch {
-        // User cancelled or error occurred, fallback to clipboard
-        await copyToClipboard(shareUrl);
-      }
-    } else {
-      // Fallback to clipboard if Web Share API is not available or data is not shareable
-      await copyToClipboard(shareUrl);
-    }
-  };
-
-  const handleShareRanked = () => {
-    handleShare(
-      items,
-      true,
-      "Check out this ranked list I created with Totally Biased!"
+  const shareRanked = () => {
+    const url = `${window.location.origin}#i=${encodeSharedList({ items, ranked: true })}`;
+    void shareOrCopy(
+      {
+        title,
+        text: "Check out this ranked list I created with Totally Biased!",
+        url,
+      },
+      url,
+      "Link copied to clipboard!",
     );
   };
 
-  const handleSharePlainText = async () => {
-    const plainText = items
-      .map((item, index) => `${index + 1}. ${item}`)
-      .join("\n");
-
-    const shareData = {
-      title: title,
-      text: plainText,
-    };
-
-    if (
-      navigator.share &&
-      navigator.canShare &&
-      navigator.canShare(shareData)
-    ) {
-      try {
-        await navigator.share(shareData);
-        toast.success("Plain text shared successfully!");
-      } catch {
-        // User cancelled or error occurred, fallback to clipboard
-        await copyPlainTextToClipboard(plainText);
-      }
-    } else {
-      // Fallback to clipboard if Web Share API is not available
-      await copyPlainTextToClipboard(plainText);
-    }
-  };
-
-  const copyPlainTextToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success("Plain text copied to clipboard!");
-    } catch (error) {
-      console.error("Failed to copy plain text to clipboard:", error);
-      toast.error("Failed to copy text. Please copy manually.");
-    }
-  };
-
-  const copyToClipboard = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard!");
-    } catch (error) {
-      console.error("Failed to copy to clipboard:", error);
-      toast.error("Failed to copy link. Please copy manually.");
-    }
+  const sharePlainText = () => {
+    const text = items.map((item, index) => `${index + 1}. ${item}`).join("\n");
+    void shareOrCopy({ title, text }, text, "Plain text copied to clipboard!");
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon"
-          className={className}
+          variant={variant}
+          size={size}
           title="Share this list"
+          aria-label={buttonText ? undefined : "Share this list"}
+          {...props}
         >
           <Share2 className="size-4" />
+          {buttonText && <span>{buttonText}</span>}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="card backdrop-blur-[2px] bg-popover/50"
       >
-        <DropdownMenuItem onClick={handleShareRanked}>
+        <DropdownMenuItem onClick={shareRanked}>
           <Trophy className="size-4 mr-2" />
           Share ranked list
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleSharePlainText}>
+        <DropdownMenuItem onClick={sharePlainText}>
           <FileText className="size-4 mr-2" />
           Share as plain text
         </DropdownMenuItem>

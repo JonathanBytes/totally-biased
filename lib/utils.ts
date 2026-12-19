@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
 export function formatRelativeTime(timestamp: number): string {
   const now = Date.now();
   const diffInSeconds = Math.floor((now - timestamp) / 1000);

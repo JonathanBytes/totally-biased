@@ -16,6 +16,7 @@ import { Info } from "lucide-react";
 
 import { useMutation } from "convex/react";
 import { api } from "../convex/_generated/api";
+import { removeKey, storageKeys } from "@/lib/storage";
 
 const SaveListForm = ({
   list,
@@ -50,7 +51,7 @@ const SaveListForm = ({
       setDescription("");
       setListType("basic");
       toast.success("List saved successfully!");
-      localStorage.removeItem("unsavedList");
+      removeKey(storageKeys.unsavedList);
       closeDrawer();
     } catch (error) {
       console.error("Error saving list:", error);

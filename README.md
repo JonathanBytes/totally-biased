@@ -17,6 +17,9 @@
 
 - **Simple Interface:** Just paste your list and start comparing.
 - **Interactive Ranking:** Decide between two items at a time to build your ranking with smooth animations.
+  - Binary insertion keeps the number of choices low: about 49 for 17 items, 217 for 50.
+  - Keyboard shortcuts: <kbd>←</kbd> / <kbd>→</kbd> to choose, <kbd>Backspace</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo.
+  - Progress, and the finished ranking, survive a page refresh.
 - **User Accounts & Persistence:** Save your completed rankings to your account and view all saved rankings on a dedicated page.
 - **Enhanced Results Screen:**
   - Copy your ranked list to clipboard for easy sharing
